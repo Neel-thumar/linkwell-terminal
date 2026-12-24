@@ -124,3 +124,15 @@ func TestQRFits(t *testing.T) {
 		t.Fatal("too wide", w)
 	}
 }
+
+// The same values stand in the app's PairingTest.kt: both sides must work out the same wake line.
+func TestWakeLineIsTheAppsToo(t *testing.T) {
+	secret := make([]byte, 32)
+	for i := range secret {
+		secret[i] = byte(i)
+	}
+	topic, key := WakeLine(secret)
+	if topic != "lw-52d94455835ab0f5a6324e6e7d740c39149f8e9d" || b64.EncodeToString(key) != "GIzdJvuR8HF_CGNiklc0fE6kW2Mmols7WyTgLjIsZx8" {
+		t.Fatal(topic, b64.EncodeToString(key))
+	}
+}
