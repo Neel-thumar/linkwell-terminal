@@ -191,6 +191,24 @@ func (l *Link) finish(ctx context.Context, payload string) (Result, error) {
 	return res, nil
 }
 
+// ErrGone: the hub no longer knows this computer (removed in the app, or away for longer than its token lives).
+var ErrGone = errors.New("the hub no longer knows this computer; connect it again with: linkwell pair")
+
+// Refresh swaps the hub token for a new one; the old one works for a few minutes more.
+func Refresh(ctx context.Context, hub, token string) (string, error) {
+	var r struct{ Token string }
+	code, err := call(ctx, "POST", hub+"/api/v1/devices/me/token/refresh", token, struct{}{}, &r)
+	switch {
+	case err != nil:
+		return "", err
+	case code == 401 || code == 403:
+		return "", ErrGone
+	case code != 201 && code != 200 || r.Token == "":
+		return "", fmt.Errorf("the hub gave no new token (%d)", code)
+	}
+	return r.Token, nil
+}
+
 func gcm(secret []byte) cipher.AEAD {
 	c, err := aes.NewCipher(secret)
 	if err != nil {

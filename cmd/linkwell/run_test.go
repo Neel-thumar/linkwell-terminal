@@ -5,6 +5,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -126,5 +127,25 @@ func TestRunFollowsTheConfig(t *testing.T) {
 func TestUnitPath(t *testing.T) {
 	if s := unitText(`/home/a b/100%/linkwell`); !strings.Contains(s, `ExecStart="/home/a b/100%%/linkwell" run`) {
 		t.Fatal(s)
+	}
+}
+
+func TestTokenIsRenewed(t *testing.T) {
+	web := httptest.NewServer((&relay.Dev{Token: "t"}).Handler())
+	defer web.Close()
+	dir := t.TempDir()
+	c := state.Config{Hub: web.URL, Token: "t", DeviceID: "d", TokenSince: time.Now().Add(-renewAfter - time.Hour)}
+	if err := state.Save(dir, c); err != nil {
+		t.Fatal(err)
+	}
+	keepToken(t.Context(), dir, c, slog.New(slog.DiscardHandler), func(s string) { t.Error(s) })
+	if n, err := state.Load(dir); err != nil || time.Since(n.TokenSince) > time.Minute || n.Token != "t" {
+		t.Fatal(n.TokenSince, err)
+	}
+	c.Token = "removed in the app"
+	said := ""
+	keepToken(t.Context(), dir, c, slog.New(slog.DiscardHandler), func(s string) { said = s })
+	if !strings.Contains(said, "linkwell pair") {
+		t.Fatal(said)
 	}
 }

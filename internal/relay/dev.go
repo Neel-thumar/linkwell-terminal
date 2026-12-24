@@ -43,6 +43,13 @@ func (d *Dev) Handler() http.Handler {
 	m.HandleFunc("POST /api/v1/pair", func(w http.ResponseWriter, _ *http.Request) { // any code is good
 		answer(w, 200, map[string]any{"deviceName": "dev", "token": d.Token, "scopes": []string{"terminal:host"}, "expiresAt": time.Now().Add(time.Hour)})
 	})
+	m.HandleFunc("POST /api/v1/devices/me/token/refresh", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer "+d.Token {
+			http.Error(w, "no", 401)
+			return
+		}
+		answer(w, 201, map[string]any{"token": d.Token})
+	})
 	return m
 }
 

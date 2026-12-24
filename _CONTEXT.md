@@ -26,6 +26,7 @@ The laptop side of LinkWell's terminal: a paired phone gets a real shell of this
 - [internal/state](./internal/state/state.go): host key, hub token and device id, trusted phones with their wake lines (files 0600). Change the config only through `Change` (locked).
 
 ## Decisions
+- 2026-12-25 `run` renews the hub token every 7 days and `pair` renews it first: a 401 there means the computer was removed in the app, so pairing starts over, otherwise the QR would name a dead device.
 - 2026-12-25 `run` follows the config file instead of a socket, because every command then works the same whether it runs or not.
 - 2026-12-25 The phone sends the new hub device's id in the sealed answer (`device`), because `POST /pair` does not return it and a `terminal:host` token may not read `/devices/me`.
 

@@ -163,6 +163,14 @@ func pairPhone(dir string, conf state.Config, host ssh.Signer, args []string) er
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	fmt.Println("Asking the hub (it can take a minute to wake up) ...")
+	if device != "" { // removed in the app since? Then this place is dead, for the other phones too
+		switch err := renew(ctx, dir, conf); {
+		case errors.Is(err, pair.ErrGone):
+			device, *fresh = "", true
+		case err != nil:
+			return err
+		}
+	}
 	l, err := pair.Start(ctx, hub, pair.CleanName(name, "My computer"), device, host.PublicKey())
 	if err != nil {
 		return err
@@ -182,7 +190,7 @@ func pairPhone(dir string, conf state.Config, host ssh.Signer, args []string) er
 			c.Phones, c.Token, c.DeviceID, c.WakeTopic, c.WakeKey = nil, "", "", "", nil
 		}
 		if r.Token != "" {
-			c.Token, c.DeviceID = r.Token, r.DeviceID
+			c.Token, c.DeviceID, c.TokenSince = r.Token, r.DeviceID, time.Now()
 		}
 		if c.Token == "" {
 			return errors.New("the phone sent no place at the hub; update the LinkWell app and try again")
@@ -200,6 +208,20 @@ func pairPhone(dir string, conf state.Config, host ssh.Signer, args []string) er
 		fmt.Println("linkwell is not running yet. Start it for good with: linkwell install-service")
 	}
 	return nil
+}
+
+// renew swaps the hub token, unless the config has moved on meanwhile.
+func renew(ctx context.Context, dir string, conf state.Config) error {
+	t, err := pair.Refresh(ctx, conf.Hub, conf.Token)
+	if err != nil {
+		return err
+	}
+	return state.Change(dir, func(c *state.Config) error {
+		if c.Token == conf.Token {
+			c.Token, c.TokenSince = t, time.Now()
+		}
+		return nil
+	})
 }
 
 func status(dir string, conf state.Config) error {

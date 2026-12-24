@@ -28,11 +28,12 @@ type Phone struct {
 }
 
 type Config struct {
-	Hub        string `json:"hub"`
-	Token      string `json:"token"`
-	DeviceID   string `json:"deviceId,omitempty"` // this computer at the hub
-	Paused     bool   `json:"paused,omitempty"`
-	WakeServer string `json:"wakeServer"`
+	Hub        string    `json:"hub"`
+	Token      string    `json:"token"`
+	DeviceID   string    `json:"deviceId,omitempty"`  // this computer at the hub
+	TokenSince time.Time `json:"tokenSince,omitzero"` // it runs out after 90 days, so run renews it
+	Paused     bool      `json:"paused,omitempty"`
+	WakeServer string    `json:"wakeServer"`
 	// Only dev-setup uses these two; paired phones have their own.
 	WakeTopic string  `json:"wakeTopic,omitempty"`
 	WakeKey   []byte  `json:"wakeKey,omitempty"`

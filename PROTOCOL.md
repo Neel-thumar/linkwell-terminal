@@ -17,3 +17,8 @@ b64 = base64url without padding. All hub paths under `/api/v1`.
 - Phone: WS `GET /terminal/connect/<computer device id>` (its device token, same account). Hub waits up to 60 s for the computer, else closes 4404.
 - Computer: WS `GET /terminal/stream/<stream id>` within 15 s. Hub passes binary frames both ways, unchanged.
 - Inside: SSH. Host key pinned to `h`. User key = the paired key. Env `LINKWELL_SESSION=<id>`, pty, shell. Exec words: `terminals`, `kill <id>`, `rename <id> <name>`.
+
+## Limits and life of the token (as the hub has them, 2026-12-25)
+- The computer's token lives 90 days; the computer renews it every 7 with `POST /devices/me/token/refresh` (201 `{"token"}`; the old one works 10 more minutes). 401 means removed: pair again.
+- The phone's token needs `channel:publish`. Frames up to 128 KB. 4 phones' lines per account, a monthly byte limit.
+- Close codes: 4401 access lost, 4404 computer not reachable, 4409 host line replaced, 4429 too many lines or monthly data used up.

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net"
 	"os"
@@ -14,6 +15,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
+	"github.com/Neel-thumar/linkwell-terminal/internal/pair"
 	"github.com/Neel-thumar/linkwell-terminal/internal/relay"
 	"github.com/Neel-thumar/linkwell-terminal/internal/shell"
 	"github.com/Neel-thumar/linkwell-terminal/internal/sshd"
@@ -26,6 +28,31 @@ var quiet = 10 * time.Minute
 
 // look is how often the config's time stamp is checked; reading a time stamp costs nothing.
 const look = 2 * time.Second
+
+// renewAfter is far below the token's 90 days, so a computer may be off for long.
+const renewAfter = 7 * 24 * time.Hour
+
+// keepToken renews the token when it is time. Looks at the clock on the wall: a laptop that sleeps stops timers.
+func keepToken(ctx context.Context, dir string, c state.Config, log *slog.Logger, now func(string)) {
+	for {
+		if time.Since(c.TokenSince) > renewAfter {
+			err := renew(ctx, dir, c)
+			if err == nil || ctx.Err() != nil {
+				return // the new token changes the config, and serve starts this again with it
+			}
+			log.Warn("token not renewed", "err", err)
+			if errors.Is(err, pair.ErrGone) {
+				now(err.Error())
+				return
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Hour):
+		}
+	}
+}
 
 func serve(dir string, host ssh.Signer) error {
 	done, err := state.Lock(dir, "run", false)
@@ -98,6 +125,10 @@ func serve(dir string, host ssh.Signer) error {
 			wakeUp() // right after the start, or after pairing, a phone is often waiting
 			go func() {
 				defer close(finished)
+				// Paired computers only: dev-setup has no place at a hub.
+				if c.DeviceID != "" {
+					go keepToken(part, dir, c, log, now)
+				}
 				h := &relay.Host{Hub: c.Hub, Token: c.Token, Serve: serveOne}
 				for {
 					now("sleeping")
