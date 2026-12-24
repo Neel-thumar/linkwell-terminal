@@ -8,7 +8,7 @@ A real terminal of your Linux computer in the LinkWell app on your phone: your o
 curl -fsSL https://github.com/Neel-thumar/linkwell-terminal/releases/latest/download/install.sh | sh
 ```
 
-No root needed. It puts one program in `~/.local/bin`, starts it with your login and shows a QR code. Scan it in the LinkWell app: **New > Connect something else > Terminal**. Linux on x86-64 and ARM64; other systems later.
+No root needed. It puts one program in `~/.local/bin`, starts it with your login and shows a QR code. Scan it in the LinkWell app: **New chat > Connect something else > Terminal**. Linux on x86-64 and ARM64; other systems later.
 
 ## Good to know
 

@@ -179,7 +179,7 @@ func pairPhone(dir string, conf state.Config, host ssh.Signer, args []string) er
 	if err != nil {
 		return err
 	}
-	fmt.Printf("\n%s\nScan this in the LinkWell app: New > Connect something else > Terminal.\nWhoever scans it can use this computer as you. It works once, for %d minutes.\nWaiting ...\n", code, int(time.Until(l.Expires).Round(time.Minute).Minutes()))
+	fmt.Printf("\n%s\nScan this in the LinkWell app: New chat > Connect something else > Terminal.\nWhoever scans it can use this computer as you. It works once, for %d minutes.\nWaiting ...\n", code, int(time.Until(l.Expires).Round(time.Minute).Minutes()))
 	r, err := l.Wait(ctx)
 	if err != nil {
 		return err
